@@ -400,4 +400,34 @@ window.anF=(k,c)=>{inc[k]=c?1:0;an()};window.anE=v=>{ek=v;an()};
 const _r=render;render=function(){_r.apply(this,arguments);an()};
 an();
 })();
+  /* Week Topics patch. Paste inside your existing script block, AFTER the other patches. */
+(function(){
+const W=8,rng=n=>[(n-1)*7+1,Math.min(55,n*7)];
+const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+const sd=()=>(S.sd||new Date().toISOString().slice(0,10))+"T00:00:00";
+const fmt=n=>{const x=new Date(sd());x.setDate(x.getDate()+n-1);return x.toLocaleDateString(undefined,{day:"numeric",month:"short"})};
+const today=()=>Math.floor((new Date(new Date().toDateString())-new Date(sd()))/864e5)+1;
+const cw=()=>{const t=today();return t<1?1:Math.min(W,Math.ceil(Math.min(t,55)/7))};
+const lines=s=>(s||"").split("\n").map(x=>x.trim()).filter(Boolean);
+const st=document.createElement("style");
+st.textContent=".wk-chip{display:inline-block;margin:3px 6px 3px 0;padding:2px 10px;border:1px solid #00e5ff;border-radius:14px;color:#e8f0ff;font:12px ui-monospace,Menlo,monospace;box-shadow:0 0 8px -3px #00e5ff}#wkban{margin:10px 0 0;padding:10px 12px;border:1px solid #28386d;border-radius:12px;background:#0a1020aa;cursor:pointer;font-size:13px}#wkban b{color:#b6ff3b;font-family:ui-monospace,Menlo,monospace}.wk-c{border:1px solid #1b2748;border-radius:12px;padding:10px;margin:10px 0}.wk-c.now{border-color:#00e5ff;box-shadow:0 0 16px -6px #00e5ff}.wk-c textarea{width:100%;box-sizing:border-box;min-height:70px;margin-top:6px;background:#0a1020;color:#e8f0ff;border:1px solid #28386d;border-radius:10px;padding:8px;font:13px system-ui}";
+document.head.appendChild(st);
+const pb=[...document.querySelectorAll("button")].find(x=>/PYQ/i.test(x.textContent)),rs=document.getElementById("rs");
+const b=document.createElement("button");b.id="wkbtn";b.textContent="\uD83D\uDCC5 Week Topics";
+if(pb)pb.after(b);else if(rs)rs.parentNode.appendChild(b);else document.body.prepend(b);
+const ban=document.createElement("div");ban.id="wkban";
+const bh=document.getElementById("bh");if(bh)bh.after(ban);else b.parentNode.after(ban);
+const m=document.createElement("div");m.style.cssText="display:none;position:fixed;inset:0;z-index:60;background:#000b;align-items:center;justify-content:center;padding:14px";
+document.body.appendChild(m);
+function open(){S.wk=S.wk||{};let h=`<div style="background:#0c1224;border:1px solid #28386d;border-radius:16px;max-width:560px;width:100%;max-height:90vh;overflow:auto;padding:16px;color:#e8f0ff;font:14px/1.5 system-ui"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:16px">\uD83D\uDCC5 Week Topics</b><button id="wk-x">\u2715 Close</button></div><div style="color:#8190b3;font-size:12px;margin-top:4px">Type one topic per line. It saves automatically and shows on the main page.</div>`;
+ for(let n=1;n<=W;n++){const r=rng(n);h+=`<div class="wk-c ${n==cw()?"now":""}"><b>Week ${n}</b> <span style="color:#8190b3;font-size:12px">\u00b7 Day ${r[0]}\u2013${r[1]} \u00b7 ${fmt(r[0])} \u2192 ${fmt(r[1])}${n==cw()?" \u00b7 this week":""}</span><textarea data-w="${n}" placeholder="e.g. Trees (DS + DBMS)\nParsing tables\nCache mapping">${esc(S.wk[n]||"")}</textarea></div>`}
+ m.innerHTML=h+"</div>";m.style.display="flex";
+ m.querySelector("#wk-x").onclick=()=>{m.style.display="none";wk()};
+ m.querySelectorAll("textarea").forEach(t=>t.onchange=()=>{S.wk[t.dataset.w]=t.value;save();wk()})}
+function wk(){S.wk=S.wk||{};const n=cw(),r=rng(n),L=lines(S.wk[n]);
+ ban.innerHTML=`<b>\uD83D\uDCC5 WEEK ${n}</b> <span style="color:#8190b3">D${r[0]}\u2013${r[1]} \u00b7 ${fmt(r[0])} \u2192 ${fmt(r[1])}</span><div style="margin-top:4px">`+(L.length?L.map(x=>`<span class="wk-chip">${esc(x)}</span>`).join(""):`<span style="color:#8190b3">No topics set yet. Tap to add this week\u2019s topics.</span>`)+"</div>"}
+b.onclick=open;ban.onclick=open;
+const _r=render;render=function(){_r.apply(this,arguments);wk()};
+wk();
+})();
 </script></body></html>
