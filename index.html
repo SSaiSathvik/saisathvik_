@@ -191,19 +191,29 @@ const g={};D.filter(d=>d.ph==1).forEach(d=>d.sub.forEach((s,a)=>{const o=g[s[0]]
 $("subj").innerHTML=Object.keys(SC).filter(k=>g[k]).map(k=>{const n=g[k][0],t=g[k][1],p=t?n/t*100:0;return `<div class="sj" style="--c:${SC[k]}"><b>${k}</b><div class="sb"><i style="width:${p}%"></i></div><span>${n}/${t} · ${Math.round(p)}%</span></div>`}).join("");
 const m=S.m||{},tg=S.tg||65,ks=Object.keys(m).map(Number).sort((a,b)=>a-b),pts=ks.map(k=>[(k-1)/29*300+10,90-Math.min(100,m[k])*.8]);
 $("mkb").innerHTML=`<div class="row">Target <input type="number" style="width:70px" value="${tg}" onchange="st2(this.value)"> / 100 <span class="mu">avg ${ks.length?(ks.reduce((a,k)=>a+m[k],0)/ks.length).toFixed(1):"–"} · best ${ks.length?Math.max(...ks.map(k=>m[k])):"–"} · logged ${ks.length}/30</span></div><svg viewBox="0 0 320 100" width="100%" height="110"><line x1="10" x2="310" y1="${90-tg*.8}" y2="${90-tg*.8}" stroke="#b6ff3b" stroke-dasharray="4 4"/><polyline fill="none" stroke="#ff3df0" stroke-width="2.5" points="${pts.map(p=>p.join(",")).join(" ")}" style="filter:drop-shadow(0 0 4px #ff3df0)"/>${pts.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="3.5" fill="#00e5ff"/>`).join("")}</svg><div class="mg">`+Array.from({length:30},(_,i)=>`<label>M${i+1}<input type="number" min="0" max="100" value="${m[i+1]??""}" onchange="sm(${i+1},this.value)"></label>`).join("")+`</div>`}
+function pend(d){const tasks=vis(d).map(x=>[x,d.n+"."+d.i.indexOf(x)]).filter(p=>!S.c[p[1]]),subs=[];
+d.sub.forEach((s,a)=>s[2].forEach((g,b)=>g[1].forEach((t,c)=>{const k=kk(d,a,b,c);if(!S.c[k])subs.push([s[0],g[0],t,k])})));return{d,tasks,subs}}
+const pendList=td=>D.filter(d=>d.n<td).map(pend).filter(p=>p.tasks.length||p.subs.length);
+function pendView(td){const L=pendList(td);
+if(!L.length)return `<div class="mu" style="padding:12px">${td<=1?"No previous days yet. Check your START date.":"Nothing pending from previous days 🎉"}</div>`;
+const box=k=>`<input type="checkbox" onchange="tg('${k}',this.checked)">`;
+return L.map(({d,tasks,subs})=>{let last="";
+const th=tasks.map(([x,k])=>`<label class="it ${x.o?"opt":""}">${box(k)}<span>${x.o?"⭐ ":""}${x.l?`<a href="${x.l}" target="_blank" rel="noopener">${x.t}</a>`:x.t} <span class="mu">${x.h?x.h+" h":""}</span></span></label>`).join("");
+const sh=subs.map(([sj,g,t,k])=>{const h=sj+(g?" · "+g:""),hd=h!=last?`<h5>${h}</h5>`:"";last=h;return hd+`<label>${box(k)}${t}</label>`}).join("");
+return `<details data-d="p${d.n}" style="--c:${col[d.ph]}"><summary><b>Day ${d.n} · ${d.t}</b><span class="tag">${nm[d.ph]}</span><div class="mu">${dt(d.n)} · ${tasks.reduce((a,p)=>a+p[0].h,0).toFixed(1)} h left · ${tasks.length} tasks · ${subs.length} subtopics pending</div></summary><div class="in">${th}${sh?`<div class="sc">${sh}</div>`:""}</div></details>`}).join("")}
 function render(){const td=Math.floor((new Date(new Date().toDateString())-new Date(S.sd+"T00:00:00"))/864e5)+1;
 $("sd").value=S.sd;$("core").className=S.core?"on":"";
 let tot=0,dh=0,all=0;D.forEach(d=>{vis(d).forEach(x=>{all+=x.h;if(S.c[d.n+"."+d.i.indexOf(x)])dh+=x.h})});
 const fi=D.find(d=>!dn(d)),fn=fi?fi.n:56,beh=td>0?Math.max(0,Math.min(td,56)-fn):0;
 $("pb").style.width=(all?dh/all*100:0)+"%";{const n=Math.round(20*(all?dh/all:0));$("blk").innerHTML=Array.from({length:20},(_,i)=>`<i class="${i<n?"f":""}"></i>`).join("")}$("bh2").textContent="\u2713 "+(D.filter(dn).length)+" / 55 days complete";$("st").innerHTML="<span class=\"d\">"+Math.round(dh)+" / "+Math.round(all)+" h done · "+(fi?"next: Day "+fn:"all done")+"</span>";
 $("bh").textContent=td<1?"Plan starts "+dt(1):td>55?"Plan window over":"Today = Day "+td+(beh>0?" · you’re "+beh+" day(s) behind → turn on Core only, push spill to D54":" · on track");
-$("tabs").innerHTML=["All","Phase 1","Phase 2","Phase 3","Subtopics by subject"].map((x,i)=>`<button class="${tab==i?"on":""}" onclick="tab=${i};render()">${x}</button>`).join("");
-$("days").innerHTML=tab==4?bySubj():D.filter(d=>!tab||d.ph==tab).map(d=>{const v=vis(d),ids=v.map(x=>d.i.indexOf(x)),k=ids.filter(j=>S.c[d.n+"."+j]).length,ks=keysOf(d),sk=ks.filter(x=>S.c[x]).length;
+$("tabs").innerHTML=["All","Phase 1","Phase 2","Phase 3","Subtopics by subject","⏳ Pending ("+pendList(td).length+")"].map((x,i)=>`<button class="${tab==i?"on":""}" onclick="tab=${i};render()">${x}</button>`).join("");
+$("days").innerHTML=tab==5?pendView(td):tab==4?bySubj():D.filter(d=>!tab||d.ph==tab).map(d=>{const v=vis(d),ids=v.map(x=>d.i.indexOf(x)),k=ids.filter(j=>S.c[d.n+"."+j]).length,ks=keysOf(d),sk=ks.filter(x=>S.c[x]).length;
 return `<details data-d="${d.n}" class="${d.n==td?"today ":""}${k==v.length?"done":""}" style="--c:${col[d.ph]}" ${d.n==td?"open":""}><summary><b>Day ${d.n} · ${d.t}</b><span class="tag">${nm[d.ph]}</span><div class="mu">${dt(d.n)} · ${hrs(d).toFixed(1)} h · ${k}/${v.length} tasks · ${sk}/${ks.length} subtopics</div></summary><div class="in">${d.cn?"<div class='mu' style='margin:0 0 6px'>🔗 "+d.cn+"</div>":""}`+
 v.map((x,j)=>`<label class="it ${x.o?"opt":""}"><input type="checkbox" ${S.c[d.n+"."+ids[j]]?"checked":""} onchange="tg('${d.n}.${ids[j]}',this.checked)"><span>${x.o?"⭐ ":""}${x.l?`<a href="${x.l}" target="_blank" rel="noopener">${x.t}</a>`:x.t} <span class="mu">${x.h?x.h+" h":""}</span></span></label>`).join("")+
 d.sub.map((_,a)=>one(d,a,0)).join("")+`</div></details>`}).join("");
 $("res").innerHTML=RES;dash(td,fi,fn,dh,all)}
-function tg(k,v){if(v)S.c[k]=1;else delete S.c[k];save();const o=[...document.querySelectorAll("details")].map(e=>e.open);render();document.querySelectorAll("details").forEach((e,i)=>e.open=o[i])}
+function tg(k,v){if(v)S.c[k]=1;else delete S.c[k];save();const id=e=>e.id||e.dataset.d||(e.querySelector("summary b")||{}).textContent,o=new Set([...document.querySelectorAll("details[open]")].map(id));render();document.querySelectorAll("details").forEach(e=>e.open=o.has(id(e)))}
 $("sd").onchange=e=>{S.sd=e.target.value;save();render()};$("ex").onclick=()=>{const ds=[...document.querySelectorAll("details")],o=ds.some(e=>!e.open);ds.forEach(e=>e.open=o)};$("core").onclick=()=>{S.core=S.core?0:1;save();render()};$("rs").onclick=()=>{if(confirm("Clear all progress?")){S.c={};save();render()}};
 
 // ===============================
